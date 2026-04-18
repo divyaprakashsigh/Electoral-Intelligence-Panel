@@ -1,39 +1,53 @@
-# Predictive Electoral Analytics Dashboard
+# Predictive Electoral Analytics
 
-A **React (Vite)** frontend that compares **2–4 political candidates** side by side and estimates each candidate’s **Probability of Win (PoW)** using a **multi-factor weighted scoring model**. Everything runs in the browser: **no backend, no database**.
+**Electoral Intelligence Panel** — a single-page **React (Vite)** dashboard that compares **2–4 political candidates** side by side and estimates each candidate’s **Probability of Win (PoW)** with a transparent, weighted scoring model. Everything runs in the browser: **no backend, no database**. Adjust factor scores with sliders and see PoW update in real time, alongside a comparison matrix and bar chart.
 
----
+This is an **interactive analytical sandbox** for teaching and prototyping: scores are user-defined (or defaulted). PoW here is a **normalized score from the model**, not a forecast from real polls or historical data. It is useful for **structured comparison and scenario analysis**, not for claiming real-world win probabilities.
 
-## What this project is
+## Features
 
-This is an **electoral analytics-style dashboard** for teaching and prototyping how weighted factors can be combined into a single comparable score. You enter names, party labels, and numeric ratings (0–10) for several influence factors; the app **recalculates PoW instantly** as you move sliders or edit text.
+- **2–4 candidates** — add or remove candidates (minimum 2, maximum 4).
+- **Six weighted factors** (each scored 0–10 on sliders):
+  - Incumbency (15%)
+  - Party Strength (20%)
+  - Past Work / Development (20%)
+  - Personal Base (15%)
+  - Religious/Caste Base (15%)
+  - Digital Sentiment (15%)
+- **PoW (0–100%)** — weighted sum of factor scores, normalized to a percentage (the UI may show PoW rounded to one decimal place).
+- **Predicted winner** — candidate with the highest PoW; the header treats this as a **confidence-style percentage within this model**, not a real-world certainty.
+- **Insights** — simple “strong / weak” labels when a candidate leads or trails others by a clear margin on a factor (gap ≥2 on the 0–10 scale; up to two labels per candidate).
+- **Comparison matrix** — side-by-side table with per-factor highlighting (best / weakest in the race).
+- **Bar chart** — PoW comparison via [Recharts](https://recharts.org/) (animation, distinct colors; winner’s bar emphasized).
 
-**Important:** PoW here is a **normalized score from the model**, not a forecast from real polls or historical election data. It is useful for **structured comparison and scenario analysis**, not for claiming real-world win probabilities.
+## Tech stack
 
----
+| Layer    | Choice                          |
+| -------- | ------------------------------- |
+| UI       | React 19                        |
+| Build    | Vite 8                          |
+| Charts   | Recharts 3                      |
+| Linting  | ESLint 9 (flat config)          |
 
-## How it works
+State and derived scores use **useState** / **useMemo**. Styling is **plain CSS** (`src/index.css`, `src/App.css`) in a dark dashboard layout.
 
-### 1. Candidate data
+## Scoring model
 
-Each candidate has:
+For each candidate, each factor \(f_i\) is clamped to \([0, 10]\). Weights \(w_i\) sum to 1. The raw score is:
 
-| Field | Description |
-|--------|-------------|
-| Name | Display name |
-| Party | Party label |
-| Incumbency | 0–10 |
-| Party strength | 0–10 |
-| Past work / development | 0–10 |
-| Personal base | 0–10 |
-| Religious/caste base | 0–10 |
-| Digital sentiment | 0–10 |
+\[
+\text{raw} = \sum_i w_i \cdot f_i
+\]
 
-You can **add** candidates (up to **4**) or **remove** them (minimum **2**).
+The maximum raw score is 10 (all factors at 10). **PoW** is reported as a percentage:
 
-### 2. Weighted scoring model
+\[
+\text{PoW} = \text{raw} \times 10
+\]
 
-For each candidate, a **raw score** is computed (each factor is clamped to 0–10):
+So PoW ranges from **0%** to **100%**.
+
+Equivalent expanded form (same weights as in the app):
 
 ```
 raw =
@@ -45,72 +59,20 @@ raw =
 + sentiment       × 0.15
 ```
 
-Because every weight sums to **1.0** and each input is at most **10**, the maximum possible `raw` is **10**.
+## Prerequisites
 
-**Probability of Win (PoW)** is that raw score expressed on a **0–100** scale:
-
-```
-PoW (%) = raw × 10
-```
-
-The UI may show PoW rounded to **one decimal place**.
-
-### 3. Winner prediction
-
-The candidate with the **highest PoW** is treated as the **predicted winner**. The header shows their name and PoW as a **confidence-style percentage** (again: confidence **in this model**, not in real-world outcomes).
-
-### 4. Comparison matrix
-
-A table lists each **factor** and each candidate’s **0–10** value, plus a **final PoW** row. Cells are **color-hinted** per factor (who is strongest / weakest on that row).
-
-### 5. Chart
-
-A **bar chart** (Recharts) compares PoW across candidates with **animation** and **distinct colors**; the winner’s bar is visually emphasized.
-
-### 6. Smart labels
-
-For each factor, if someone leads the pack by **at least 2 points** over the next-best, they may get a **“Strong in …”** pill; if someone trails by **at least 2** from the next-worst, they may get **“Weak in …”**. Up to **two** such labels per candidate are shown.
-
----
-
-## Tech stack
-
-- **React 19** + **Vite**
-- **useState** / **useMemo** for state and derived scores
-- **Recharts** for the bar chart
-- **Plain CSS** (`src/index.css`, `src/App.css`) — dark dashboard layout
-
----
-
-## Project structure
-
-```
-src/
-  App.jsx                 # Layout, candidate state, PoW + winner logic
-  App.css                 # Dashboard styling
-  index.css               # Global theme / reset
-  main.jsx                # React entry
-  components/
-    CandidateCard.jsx     # Per-candidate form + sliders + insights
-    ComparisonTable.jsx   # Factor × candidate matrix + PoW row
-    ChartView.jsx         # PoW bar chart
-```
-
----
+- [Node.js](https://nodejs.org/) 18+ (20+ recommended for tooling compatibility)
 
 ## Getting started
 
-Install dependencies:
+Clone or open the project, then:
 
 ```bash
 npm install
-```
-
-Run the dev server:
-
-```bash
 npm run dev
 ```
+
+Open the URL Vite prints (often `http://localhost:5173` or `http://127.0.0.1:5173`).
 
 If your environment errors when Vite tries to list network interfaces, bind explicitly to localhost:
 
@@ -118,25 +80,56 @@ If your environment errors when Vite tries to list network interfaces, bind expl
 npm run dev -- --host 127.0.0.1 --port 5173
 ```
 
-Then open the URL Vite prints (often **http://127.0.0.1:5173/**).
-
-Production build:
+Production build and preview:
 
 ```bash
 npm run build
 npm run preview
 ```
 
----
+### Scripts
+
+| Command           | Description                 |
+| ----------------- | --------------------------- |
+| `npm run dev`     | Start dev server with HMR   |
+| `npm run build`   | Production build to `dist/` |
+| `npm run preview` | Serve the production build  |
+| `npm run lint`    | Run ESLint                  |
+
+## Project structure
+
+```
+├── index.html
+├── package.json
+├── vite.config.js
+├── eslint.config.js
+└── src/
+    ├── main.jsx
+    ├── index.css
+    ├── App.jsx              # State, scoring, layout
+    ├── App.css
+    └── components/
+        ├── CandidateCard.jsx    # Name, party, sliders, PoW, insights
+        ├── ComparisonTable.jsx  # Factor matrix
+        └── ChartView.jsx        # PoW bar chart
+```
+
+## Customization
+
+- **Weights and factor labels** — edit the `FACTORS` array in `src/App.jsx`.
+- **Default candidate values** — adjust `makeCandidate()` in the same file.
+- **Insight thresholds** — the “strong / weak” logic uses a gap of ≥2 points on the 0–10 scale between adjacent ranks; change those checks in `App.jsx` if you want sharper or softer messaging.
 
 ## Design goals
 
 - **Clean, analytics-style** dark UI (sidebar + main panels)
 - **Immediate feedback** when sliders or inputs change
-- **Transparent math** so stakeholders can see *why* one candidate ranks higher
+- **Transparent math** so readers can see *why* one candidate ranks higher
 
----
+## Disclaimer
+
+Outputs are **illustrative** and depend entirely on the scores you enter. This tool is not a substitute for rigorous polling, ground reporting, or constituency-specific data. Use it for structuring hypotheses and discussions, not as an official forecast.
 
 ## License
 
-This is a demo / educational project. Use and adapt as you like for learning or internal prototyping.
+This project is private (`"private": true` in `package.json`). Add a license file if you intend to distribute it. You may still use and adapt it for learning or internal prototyping under your own terms.
